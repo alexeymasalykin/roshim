@@ -1,0 +1,68 @@
+"""Configuration constants and environment-driven flags."""
+from __future__ import annotations
+
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# ─── API ─────────────────────────────────────────────────────────────
+OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "")
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+YC_API_KEY = os.getenv("YC_API_KEY", "")
+YC_FOLDER_ID = os.getenv("YC_FOLDER_ID", "")
+YC_SEARCH_URL = "https://searchapi.api.cloud.yandex.net/v2/web/search"
+
+# ─── Models ─────────────────────────────────────────────────────────
+MODEL_PARSER = "openai/gpt-4o-mini"
+MODEL_CLASSIFIER = "anthropic/claude-sonnet-4.5"
+
+# LLM pricing (USD per 1M tokens) — for cost accounting
+PRICE_SONNET_IN = 3.00
+PRICE_SONNET_OUT = 15.00
+PRICE_GPT4O_MINI_IN = 0.15
+PRICE_GPT4O_MINI_OUT = 0.60
+
+# ─── Yandex Cloud Search ────────────────────────────────────────────
+YC_GROUPS_PER_PAGE = 20        # docs per query
+MAX_SEARCH_QUERIES = 4          # diverse phrasings trump depth for B2B recall
+YC_SEARCH_TYPE = "SEARCH_TYPE_RU"
+
+# ─── HTTP ───────────────────────────────────────────────────────────
+HTTP_TIMEOUT_S = 10.0
+HTTP_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36"
+)
+HTTP_ACCEPT_LANG = "ru,en;q=0.8"
+
+# ─── Concurrency ────────────────────────────────────────────────────
+SEM_SCRAPE = 5
+SEM_CLASSIFY = 3
+
+# ─── Thresholds ─────────────────────────────────────────────────────
+MIN_CONFIDENCE_THRESHOLD = 0.4
+MAX_PAGE_TEXT_CHARS = 20_000              # regular domains
+MAX_PAGE_TEXT_CHARS_AGGREGATOR = 40_000   # aggregators — long listings
+HTML_FOOTER_CHARS = 3_000
+
+# ─── Prompts (bump to invalidate corresponding cache) ───────────────
+CLASSIFIER_PROMPT_VERSION = "v1"
+QUERY_PARSER_PROMPT_VERSION = "v1"
+
+# ─── Aggregator whitelist (no dedup for these domains) ──────────────
+AGGREGATOR_WHITELIST = frozenset({
+    "pulscen.ru", "tiu.ru", "rusprofile.ru",
+    "zakupki.gov.ru", "all.biz", "1000dosok.ru",
+    "exist.ru", "tovarika.ru",
+})
+
+# ─── Cache ──────────────────────────────────────────────────────────
+CACHE_DIR = Path(os.getenv("ROSHIM_CACHE_DIR", Path.home() / ".roshim_cache"))
+
+# ─── Dev-loop flags ─────────────────────────────────────────────────
+SKIP_LLM = os.getenv("ROSHIM_SKIP_LLM") == "1"
+SKIP_SCRAPE = os.getenv("ROSHIM_SKIP_SCRAPE") == "1"
+FAKE_SEARCH_PATH = os.getenv("ROSHIM_FAKE_SEARCH")  # path to fixture JSON or None
