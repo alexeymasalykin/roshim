@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+examples/output_*.xlsx
+examples/debug_*.json
+.venv/
+*.egg-info/
