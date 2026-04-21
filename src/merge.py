@@ -2,6 +2,10 @@
 from __future__ import annotations
 
 import re
+from collections import defaultdict
+from urllib.parse import urlparse
+
+from src.models import Company, CompanyExtraction
 
 _OPF_PATTERN = re.compile(
     r"\b(пао|оао|ооо|зао|ао|ип|нпф|фгуп|муп|гуп|нко|"
@@ -23,43 +27,25 @@ def normalize_name(raw: str) -> str:
     return s
 
 
-# Temporary inline types until src/models.py is written (Task 6).
-# Remove this block after Task 6 and import from src.models instead.
-from collections import defaultdict
-from dataclasses import dataclass, field
-
-
-@dataclass
-class _StubExtraction:
-    source_url: str
-    name_raw: str
-    inn: str | None = None
-    company_type: str = "unknown"
-    confidence: float = 0.0
-    reasoning: str = ""
-    phones: list[str] = field(default_factory=list)
-    emails: list[str] = field(default_factory=list)
-    city: str | None = None
-    address: str | None = None
-
-    @property
-    def name_normalized(self) -> str:
-        return normalize_name(self.name_raw)
-
-
-def _identity_key(e: "_StubExtraction") -> str:
+def _identity_key(e: CompanyExtraction) -> str:
     return e.inn if e.inn else e.name_normalized
 
 
-def merge_by_identity(extractions: list["_StubExtraction"]) -> list["_StubExtraction"]:
+def _website_from_url(url: str) -> str:
+    """Root domain URL: https://example.ru/path → https://example.ru"""
+    parsed = urlparse(url)
+    return f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme else f"https://{parsed.netloc}"
+
+
+def merge_by_identity(extractions: list[CompanyExtraction]) -> list[Company]:
     """Group by ИНН → name_normalized, union contacts, max confidence, sort desc."""
-    groups: dict[str, list[_StubExtraction]] = defaultdict(list)
+    groups: dict[str, list[CompanyExtraction]] = defaultdict(list)
     for e in extractions:
         key = _identity_key(e)
         if key:
             groups[key].append(e)
 
-    merged: list[_StubExtraction] = []
+    merged: list[Company] = []
     for group in groups.values():
         best = max(group, key=lambda x: x.confidence)
         phones, emails, urls = [], [], []
@@ -77,17 +63,18 @@ def merge_by_identity(extractions: list["_StubExtraction"]) -> list["_StubExtrac
             city = city or e.city
             address = address or e.address
 
-        merged.append(_StubExtraction(
-            source_url=best.source_url,
-            name_raw=best.name_raw,
+        merged.append(Company(
+            name=best.name_raw,
+            type=best.company_type,
+            website=_website_from_url(best.source_url),
             inn=best.inn,
-            company_type=best.company_type,
-            confidence=best.confidence,
-            reasoning=best.reasoning,
             phones=phones,
             emails=emails,
             city=city,
             address=address,
+            confidence=best.confidence,
+            reasoning=best.reasoning,
+            source_urls=urls,
         ))
 
     merged.sort(key=lambda m: m.confidence, reverse=True)
