@@ -81,7 +81,7 @@ class LLMClient:
         kwargs: dict = {"model": model, "messages": msgs}
         if response_model is not None:
             kwargs["response_format"] = {"type": "json_object"}
-            kwargs["max_tokens"] = 4000  # cap cost on adversarial content
+            kwargs["max_tokens"] = 2500  # cap cost on adversarial content; fits 10 extractions
 
         try:
             resp = await self._client.chat.completions.create(**kwargs)

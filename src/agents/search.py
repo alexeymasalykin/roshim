@@ -39,6 +39,11 @@ def _aggregator_root(domain: str, whitelist: frozenset[str]) -> str | None:
     return None
 
 
+def is_blacklisted_domain(domain: str, blacklist: frozenset[str]) -> bool:
+    """Same suffix-match logic as aggregators, for tender/registry domains."""
+    return _aggregator_root(domain, blacklist) is not None
+
+
 def _dedup_by_domain(
     results: list["SearchResult"],
     aggregator_whitelist: frozenset[str],
@@ -132,10 +137,19 @@ class SearchAgent:
                             position=pos, query_index=qi,
                         ))
 
-        deduped = _dedup_by_domain(all_results, settings.AGGREGATOR_WHITELIST)
+        # Drop tender/registry-only domains before dedup: they are pure contract
+        # records that Classifier rejects anyway, but filtering saves LLM cost.
+        filtered: list[SearchResult] = []
+        for r in all_results:
+            if is_blacklisted_domain(r.domain, settings.TENDER_BLACKLIST):
+                ctx.reject("search_blacklist", r.url, "tender-domain")
+            else:
+                filtered.append(r)
+
+        deduped = _dedup_by_domain(filtered, settings.AGGREGATOR_WHITELIST)
 
         deduped_urls = {r.url for r in deduped}
-        for r in all_results:
+        for r in filtered:
             if r.url not in deduped_urls:
                 ctx.reject("search_dedup", r.url, "lost-to-rrf-winner")
 

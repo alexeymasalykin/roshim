@@ -27,7 +27,7 @@ PRICE_GPT4O_MINI_OUT = 0.60
 
 # ─── Yandex Cloud Search ────────────────────────────────────────────
 YC_GROUPS_PER_PAGE = 20        # docs per query
-MAX_SEARCH_QUERIES = 4          # diverse phrasings trump depth for B2B recall
+MAX_SEARCH_QUERIES = 5          # 4 generic + optional 5th for brand-specific products
 YC_SEARCH_TYPE = "SEARCH_TYPE_RU"
 
 # ─── HTTP ───────────────────────────────────────────────────────────
@@ -50,15 +50,24 @@ HTML_FOOTER_CHARS = 3_000
 
 # ─── Prompts (bump to invalidate corresponding cache) ───────────────
 CLASSIFIER_PROMPT_VERSION = "v1"
-QUERY_PARSER_PROMPT_VERSION = "v2"  # bumped: q2 without concentration + corporate markers
+QUERY_PARSER_PROMPT_VERSION = "v3"  # bumped: brand-detection + optional 5th query
 
 # ─── Aggregator whitelist (no dedup for these domains) ──────────────
 AGGREGATOR_WHITELIST = frozenset({
     "pulscen.ru", "tiu.ru", "rusprofile.ru",
-    "zakupki.gov.ru", "all.biz", "1000dosok.ru",
+    "all.biz", "1000dosok.ru",
     "exist.ru", "tovarika.ru",
 })
 MAX_URLS_PER_AGGREGATOR = 5      # cap to avoid noise from `site:` queries
+
+# ─── Tender / registry blacklist (no suppliers — pure contract records) ─────
+# These domains contain tender/procurement records which Classifier correctly
+# rejects as "госзакупки-контракт", but we save LLM cost by filtering earlier.
+# Exception: b2b-center.ru is kept — it has tender listings AND real companies.
+TENDER_BLACKLIST = frozenset({
+    "zakupki.gov.ru", "tenderguru.ru", "tendermag.ru",
+    "poisktenderov.ru", "tenderrus.ru", "vettorg.ru",
+})
 
 # ─── Cache ──────────────────────────────────────────────────────────
 CACHE_DIR = Path(os.getenv("ROSHIM_CACHE_DIR", Path.home() / ".roshim_cache"))
