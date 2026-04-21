@@ -4,5 +4,8 @@ __pycache__/
 .pytest_cache/
 examples/output_*.xlsx
 examples/debug_*.json
+# Keep the reference calibration artifact for reviewer convenience
+!examples/output_h2o2.xlsx
+!examples/debug_h2o2.json
 .venv/
 *.egg-info/

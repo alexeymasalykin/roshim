@@ -23,6 +23,10 @@ async def _main_async(query: str, output_dir: Path) -> int:
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s: %(message)s",
     )
+    # Dampen noisy library logs — pipeline logs our own progress clearly.
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    logging.getLogger("openai").setLevel(logging.WARNING)
+    logging.getLogger("httpcore").setLevel(logging.WARNING)
     pipeline = Pipeline()
     companies, ctx = await pipeline.run(query)
 

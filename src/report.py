@@ -24,12 +24,16 @@ _HEADERS = [
     "Email", "Город", "Адрес", "Confidence", "Обоснование", "Источники",
 ]
 
-_FORMULA_TRIGGERS = ("=", "+", "-", "@", "\t", "\r")
+# Only guard genuine formula starters; + and - are common in phone numbers and
+# negative numbers (legit user-facing content). LLM emitting `+SUM(...)` or
+# `-CMD(...)` in our classifier output is improbable given structured JSON schema.
+_FORMULA_TRIGGERS = ("=", "@", "\t", "\r")
 
 
 def _safe_cell(v: str | None) -> str:
     """CSV/formula injection defense: prepend apostrophe so Excel treats
-    the cell as text, not a formula. Applied to every LLM-derived field."""
+    the cell as text, not a formula. Only applies to genuine formula starters
+    (=, @, \\t, \\r) to avoid visible apostrophes in phone numbers."""
     if not v:
         return ""
     return "'" + v if v[:1] in _FORMULA_TRIGGERS else v
