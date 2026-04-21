@@ -47,3 +47,53 @@ def test_dedup_keeps_all_for_aggregators():
     aggregators = frozenset({"pulscen.ru"})
     deduped = _dedup_by_domain(results, aggregators)
     assert len(deduped) == 3
+
+
+def test_dedup_keeps_all_for_aggregator_subdomains():
+    """Whitelist matches by suffix — lugansk.pulscen.ru counts as pulscen.ru."""
+    results = [
+        _sr("lugansk.pulscen.ru/a", "lugansk.pulscen.ru", position=1, query_index=3),
+        _sr("donetsk.pulscen.ru/b", "donetsk.pulscen.ru", position=2, query_index=3),
+        _sr("abakan.pulscen.ru/c",  "abakan.pulscen.ru",  position=3, query_index=3),
+    ]
+    aggregators = frozenset({"pulscen.ru"})
+    deduped = _dedup_by_domain(results, aggregators)
+    assert len(deduped) == 3
+
+
+def test_dedup_caps_aggregator_urls():
+    """Noisy site: queries can flood one aggregator — cap to MAX_URLS_PER_AGGREGATOR."""
+    from src import settings
+    results = [_sr(f"pulscen.ru/{i}", "pulscen.ru", position=i) for i in range(20)]
+    deduped = _dedup_by_domain(results, frozenset({"pulscen.ru"}))
+    assert len(deduped) == settings.MAX_URLS_PER_AGGREGATOR
+    kept_positions = {r.position for r in deduped}
+    assert kept_positions == set(range(settings.MAX_URLS_PER_AGGREGATOR))
+
+
+def test_dedup_cap_applies_across_subdomains():
+    """Cap must group subdomains under root aggregator (pulscen.ru covers *.pulscen.ru)."""
+    from src import settings
+    results = [
+        _sr("donetsk.pulscen.ru/1", "donetsk.pulscen.ru", position=1),
+        _sr("donetsk.pulscen.ru/2", "donetsk.pulscen.ru", position=2),
+        _sr("donetsk.pulscen.ru/3", "donetsk.pulscen.ru", position=3),
+        _sr("lugansk.pulscen.ru/1", "lugansk.pulscen.ru", position=0),
+        _sr("abakan.pulscen.ru/1",  "abakan.pulscen.ru",  position=4),
+        _sr("almetievsk.pulscen.ru/1", "almetievsk.pulscen.ru", position=5),
+        _sr("himprom.ru",            "himprom.ru",         position=0),
+    ]
+    deduped = _dedup_by_domain(results, frozenset({"pulscen.ru"}))
+    pulscen_kept = [r for r in deduped if "pulscen.ru" in r.domain]
+    himprom_kept = [r for r in deduped if r.domain == "himprom.ru"]
+    assert len(pulscen_kept) == settings.MAX_URLS_PER_AGGREGATOR   # 5 total from *.pulscen.ru
+    assert len(himprom_kept) == 1
+
+
+def test_is_aggregator_domain_matches():
+    from src.agents.search import is_aggregator_domain
+    wl = frozenset({"pulscen.ru", "tiu.ru"})
+    assert is_aggregator_domain("pulscen.ru", wl) is True
+    assert is_aggregator_domain("lugansk.pulscen.ru", wl) is True
+    assert is_aggregator_domain("xpulscen.ru", wl) is False   # не суффикс с точкой
+    assert is_aggregator_domain("himprom.ru", wl) is False

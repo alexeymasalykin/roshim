@@ -58,6 +58,7 @@ AGGREGATOR_WHITELIST = frozenset({
     "zakupki.gov.ru", "all.biz", "1000dosok.ru",
     "exist.ru", "tovarika.ru",
 })
+MAX_URLS_PER_AGGREGATOR = 5      # cap to avoid noise from `site:` queries
 
 # ─── Cache ──────────────────────────────────────────────────────────
 CACHE_DIR = Path(os.getenv("ROSHIM_CACHE_DIR", Path.home() / ".roshim_cache"))
