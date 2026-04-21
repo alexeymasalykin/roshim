@@ -21,3 +21,54 @@ def test_normalize_name(raw: str, expected: str):
 def test_normalize_name_empty():
     assert normalize_name("") == ""
     assert normalize_name("   ") == ""
+
+
+from src.merge import merge_by_identity, _StubExtraction as E
+
+
+def test_merge_by_inn_priority():
+    """ИНН overrides name mismatch."""
+    extractions = [
+        E(source_url="a.ru/1", name_raw="ПАО Химпром", inn="2124000214",
+          confidence=0.8, phones=["+7 800 111"], reasoning="mfg"),
+        E(source_url="b.ru/2", name_raw="Химпром НЧ", inn="2124000214",
+          confidence=0.9, phones=["+7 800 222"], reasoning="distributor"),
+    ]
+    merged = merge_by_identity(extractions)
+    assert len(merged) == 1
+    assert merged[0].inn == "2124000214"
+    assert set(merged[0].phones) == {"+7 800 111", "+7 800 222"}
+    assert merged[0].confidence == 0.9
+    assert merged[0].reasoning == "distributor"  # from max-confidence record
+
+
+def test_merge_by_normalized_name_when_no_inn():
+    extractions = [
+        E(source_url="a.ru", name_raw='ООО "Лега"', confidence=0.6,
+          emails=["a@lega.ru"], reasoning="r1"),
+        E(source_url="b.ru", name_raw="Лега", confidence=0.7,
+          emails=["b@lega.ru"], reasoning="r2"),
+    ]
+    merged = merge_by_identity(extractions)
+    assert len(merged) == 1
+    assert set(merged[0].emails) == {"a@lega.ru", "b@lega.ru"}
+    assert merged[0].confidence == 0.7
+
+
+def test_merge_preserves_distinct_companies():
+    extractions = [
+        E(source_url="a.ru", name_raw="Химпром", confidence=0.8, reasoning="r1"),
+        E(source_url="b.ru", name_raw="Лега", confidence=0.6, reasoning="r2"),
+    ]
+    merged = merge_by_identity(extractions)
+    assert len(merged) == 2
+
+
+def test_merge_sorts_by_confidence_desc():
+    extractions = [
+        E(source_url="a.ru", name_raw="Low", confidence=0.3, reasoning="r1"),
+        E(source_url="b.ru", name_raw="High", confidence=0.9, reasoning="r2"),
+        E(source_url="c.ru", name_raw="Mid", confidence=0.6, reasoning="r3"),
+    ]
+    merged = merge_by_identity(extractions)
+    assert [m.confidence for m in merged] == [0.9, 0.6, 0.3]
