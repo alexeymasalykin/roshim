@@ -32,8 +32,9 @@ _STRICT_SYSTEM = (
 )
 
 _PRICE_TABLE = {
-    settings.MODEL_CLASSIFIER: (settings.PRICE_SONNET_IN, settings.PRICE_SONNET_OUT),
-    settings.MODEL_PARSER:     (settings.PRICE_GPT4O_MINI_IN, settings.PRICE_GPT4O_MINI_OUT),
+    "anthropic/claude-haiku-4.5":  (settings.PRICE_HAIKU_IN,  settings.PRICE_HAIKU_OUT),
+    "anthropic/claude-sonnet-4.5": (settings.PRICE_SONNET_IN, settings.PRICE_SONNET_OUT),
+    "openai/gpt-4o-mini":          (settings.PRICE_GPT4O_MINI_IN, settings.PRICE_GPT4O_MINI_OUT),
 }
 
 

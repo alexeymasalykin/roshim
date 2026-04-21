@@ -124,5 +124,13 @@ grep -iE "техплант|лега|инновация" examples/debug_*.json
 
 Applied в текущем коде:
 - Prompt injection guardrails в Classifier (`<page>`-фенсинг + system rules)
-- Excel formula-injection defense (`_safe_cell` префиксует `'` на `= + - @`)
-- `max_tokens=4000` cap на LLM output (защита от cost-blow-up на adversarial content)
+- Excel formula-injection defense (`_safe_cell` префиксует `'` на `= @ \t \r`)
+- `max_tokens=2500` cap на LLM output (защита от cost-blow-up на adversarial content)
+
+## Cost / Models
+
+- Classifier = `anthropic/claude-sonnet-4.5` (~$0.50 за прогон cold cache на 30 страниц)
+- Query parser = `openai/gpt-4o-mini` (~$0.0002 per run)
+- **Haiku 4.5 пробовалась** — в 3× дешевле, но recall на сложных aggregator-листингах упал (3/6 вместо 4/6 на калибровке). Для MVP-собственника качество важнее, Sonnet оставлен.
+- Основная экономия идёт через disk cache: повторный прогон того же substance ~7 сек и $0.
+

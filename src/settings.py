@@ -17,9 +17,11 @@ YC_SEARCH_URL = "https://searchapi.api.cloud.yandex.net/v2/web/search"
 
 # ─── Models ─────────────────────────────────────────────────────────
 MODEL_PARSER = "openai/gpt-4o-mini"
-MODEL_CLASSIFIER = "anthropic/claude-sonnet-4.5"
+MODEL_CLASSIFIER = "anthropic/claude-sonnet-4.5"  # Haiku tried; drops recall on complex aggregator listings
 
 # LLM pricing (USD per 1M tokens) — for cost accounting
+PRICE_HAIKU_IN = 1.00
+PRICE_HAIKU_OUT = 5.00
 PRICE_SONNET_IN = 3.00
 PRICE_SONNET_OUT = 15.00
 PRICE_GPT4O_MINI_IN = 0.15
@@ -49,7 +51,7 @@ MAX_PAGE_TEXT_CHARS_AGGREGATOR = 40_000   # aggregators — long listings
 HTML_FOOTER_CHARS = 3_000
 
 # ─── Prompts (bump to invalidate corresponding cache) ───────────────
-CLASSIFIER_PROMPT_VERSION = "v1"
+CLASSIFIER_PROMPT_VERSION = "v1"  # reverted: 15+RU-priority hurt recall; stick with proven 4/6 on v1
 QUERY_PARSER_PROMPT_VERSION = "v3"  # bumped: brand-detection + optional 5th query
 
 # ─── Aggregator whitelist (no dedup for these domains) ──────────────
