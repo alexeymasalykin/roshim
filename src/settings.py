@@ -50,7 +50,7 @@ HTML_FOOTER_CHARS = 3_000
 
 # ─── Prompts (bump to invalidate corresponding cache) ───────────────
 CLASSIFIER_PROMPT_VERSION = "v1"
-QUERY_PARSER_PROMPT_VERSION = "v1"
+QUERY_PARSER_PROMPT_VERSION = "v2"  # bumped: q2 without concentration + corporate markers
 
 # ─── Aggregator whitelist (no dedup for these domains) ──────────────
 AGGREGATOR_WHITELIST = frozenset({
