@@ -80,3 +80,12 @@ CACHE_DIR = Path(os.getenv("ROSHIM_CACHE_DIR", Path.home() / ".roshim_cache"))
 SKIP_LLM = os.getenv("ROSHIM_SKIP_LLM") == "1"
 SKIP_SCRAPE = os.getenv("ROSHIM_SKIP_SCRAPE") == "1"
 FAKE_SEARCH_PATH = os.getenv("ROSHIM_FAKE_SEARCH")  # path to fixture JSON or None
+
+# ─── Web server limits ──────────────────────────────────────────────
+# Defense against financial DoS on OpenRouter if the server is ever
+# exposed beyond 127.0.0.1. Process-local; resets on restart.
+WEB_MAX_CONCURRENT_JOBS = int(os.getenv("ROSHIM_WEB_MAX_CONCURRENT", "3"))
+WEB_MAX_BACKLOG = int(os.getenv("ROSHIM_WEB_MAX_BACKLOG", "6"))    # active + queued
+WEB_COST_CAP_USD = float(os.getenv("ROSHIM_WEB_COST_CAP_USD", "5.0"))  # per process lifetime
+WEB_JOB_TTL_SECONDS = int(os.getenv("ROSHIM_WEB_JOB_TTL", "1800"))  # 30 min
+WEB_JOB_SWEEP_SECONDS = int(os.getenv("ROSHIM_WEB_JOB_SWEEP", "60"))

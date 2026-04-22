@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from enum import StrEnum
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class CompanyType(StrEnum):
@@ -82,6 +82,15 @@ class Company(BaseModel):
     confidence: float
     reasoning: str
     source_urls: list[str] = []
+
+    @field_validator("website")
+    @classmethod
+    def _http_only(cls, v: str) -> str:
+        """Website must be empty string or http(s) — blocks javascript:/data:
+        URLs from reaching the <a href> rendered in the UI."""
+        if v == "" or v.startswith(("http://", "https://")):
+            return v
+        raise ValueError("website must be http:// or https:// (got non-http scheme)")
 
 
 # ─── Observability ────────────────────────────────────────────────

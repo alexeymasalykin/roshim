@@ -32,9 +32,16 @@ def _identity_key(e: CompanyExtraction) -> str:
 
 
 def _website_from_url(url: str) -> str:
-    """Root domain URL: https://example.ru/path → https://example.ru"""
+    """Root domain URL: https://example.ru/path → https://example.ru.
+
+    Defensive: restricts scheme to http/https and requires a non-empty netloc.
+    Returns "" for anything unexpected (javascript:, data:, file:, empty host).
+    Downstream consumers (Company validator, UI) treat "" as "no link"."""
     parsed = urlparse(url)
-    return f"{parsed.scheme}://{parsed.netloc}" if parsed.scheme else f"https://{parsed.netloc}"
+    scheme = parsed.scheme if parsed.scheme in ("http", "https") else "https"
+    if not parsed.netloc:
+        return ""
+    return f"{scheme}://{parsed.netloc}"
 
 
 def merge_by_identity(extractions: list[CompanyExtraction]) -> list[Company]:

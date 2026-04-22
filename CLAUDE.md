@@ -7,13 +7,19 @@ MVP мультиагентной системы поиска химпостав�
 
 Ключевые документы:
 - [README.md](README.md) — quickstart, ADRs, security notes
-- [docs/superpowers/specs/2026-04-21-chem-supplier-search-design.md](docs/superpowers/specs/2026-04-21-chem-supplier-search-design.md) — дизайн-спека, три раунда ревью
-- [docs/superpowers/plans/2026-04-21-chem-supplier-search.md](docs/superpowers/plans/2026-04-21-chem-supplier-search.md) — 20-task implementation plan
+- [HOW_IT_WORKS.md](HOW_IT_WORKS.md) — описание для пользователя (нетехническое)
+- [ARCHITECTURE.md](ARCHITECTURE.md) — описание для разработчика (агенты, поток данных)
+- [deploy/README.md](deploy/README.md) — инструкция деплоя за reverse-proxy
 
 ## Запуск
 
 ```bash
+# CLI (main entrypoint)
 .venv/bin/python main.py "Перекись водорода техническая 60%"
+
+# Web UI (demo front, FastAPI + Tailwind/Alpine, no build step)
+.venv/bin/python serve.py                        # http://127.0.0.1:8000
+
 .venv/bin/pytest tests/ -v                       # unit-тесты
 .venv/bin/pytest tests/test_smoke.py -v -s       # e2e (нужен .env)
 ```
@@ -30,6 +36,13 @@ raw → QueryParser → SearchAgent(Yandex) → DomainDeduper
 Каждый агент — класс с узким Protocol. Замена LLM/HTTP/Search = подмена
 адаптера, не переделка ядра.
 
+Web-слой (`src/web/`) — тонкая FastAPI-обёртка. `POST /api/search` кладёт job
+в in-memory store и запускает `Pipeline` как asyncio.Task; браузер подписывается
+на `GET /api/jobs/{id}/stream` (SSE) и получает stage-события через callback,
+прокинутый в `Pipeline.run(on_stage=…)`. Excel отдаётся из `/api/jobs/{id}/excel`.
+БД/очередей нет — состояние живёт в памяти процесса. Перезапуск = потеря job'ов
+(это осознанно — demo-слой).
+
 ## Что НЕ делать
 
 - **Не менять prompts** в `src/agents/classifier.py` или `src/agents/query_parser.py`
@@ -37,7 +50,6 @@ raw → QueryParser → SearchAgent(Yandex) → DomainDeduper
   `src/settings.py`. Иначе cache отдаёт stale результаты.
 - **Не использовать LangChain** (см. ADR-001). Своя Protocol-based абстракция —
   это позиция, не случайность.
-- **Не добавлять БД / очереди / Docker / фронтенд** — запрещено owner'ом.
 - **Не ослаблять prompt-injection guardrails в Classifier** (`<page>` фенсинг,
   явное указание игнорировать инструкции внутри scraped контента).
 - **Не убирать `_safe_cell` в ReportGenerator** — это защита от formula-injection.

@@ -1,0 +1,40 @@
+[Unit]
+Description=Roshim — chemical supplier search (FastAPI)
+Documentation=https://alexbottest.ru/roshim/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=alex2061
+Group=alex2061
+WorkingDirectory=/home/alex2061/projects/roshim
+# Pipeline secrets (OPENROUTER_API_KEY, YC_*) come from the project .env
+EnvironmentFile=/home/alex2061/projects/roshim/.env
+# Web-server binding + reverse-proxy awareness
+Environment=ROSHIM_HOST=127.0.0.1
+Environment=ROSHIM_PORT=8090
+Environment=ROSHIM_ROOT_PATH=/roshim
+# Abuse limits (defaults match settings.py; tune per traffic)
+Environment=ROSHIM_WEB_MAX_CONCURRENT=3
+Environment=ROSHIM_WEB_MAX_BACKLOG=6
+Environment=ROSHIM_WEB_COST_CAP_USD=5.0
+Environment=ROSHIM_WEB_JOB_TTL=1800
+
+ExecStart=/home/alex2061/projects/roshim/.venv/bin/python serve.py
+
+Restart=on-failure
+RestartSec=5
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=roshim
+
+# Light hardening — keep enough access for .venv and ~/.roshim_cache
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+[Install]
+WantedBy=multi-user.target

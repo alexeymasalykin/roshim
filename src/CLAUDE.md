@@ -11,8 +11,9 @@
 | `cache.py` | Disk cache (JSON + gzipped bytes). Namespaced по шагам pipeline |
 | `merge.py` | Чистые функции: `normalize_name`, `merge_by_identity` |
 | `pipeline.py` | Оркестратор — единое место, знающее порядок шагов |
-| `report.py` | openpyxl + formula-injection defense + debug.json sibling |
+| `report.py` | openpyxl + formula-injection defense + debug.json sibling. `write_to(buf)` — стрим в file-like для HTTP download |
 | `agents/` | См. `agents/CLAUDE.md` |
+| `web/` | FastAPI-обёртка: job queue в памяти, SSE-прогресс через `Pipeline.run(on_stage=…)`, CSP + rate/cost guards. Бизнес-логика только в Pipeline, никакой дублирующей. |
 
 ## Правила
 

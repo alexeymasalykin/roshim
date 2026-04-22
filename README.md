@@ -9,9 +9,14 @@ MVP мультиагентной системы: по текстовому за�
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env   # заполни OPENROUTER_API_KEY, YC_API_KEY, YC_FOLDER_ID
+
+# CLI
 .venv/bin/python main.py "Перекись водорода техническая 60%"
 # → examples/output_*.xlsx
 # → examples/debug_<trace_id>.json
+
+# Web UI (FastAPI + Tailwind/Alpine CDN, без билда)
+.venv/bin/python serve.py          # http://127.0.0.1:8000
 ```
 
 ### Получение ключей
@@ -48,8 +53,9 @@ cp .env.example .env   # заполни OPENROUTER_API_KEY, YC_API_KEY, YC_FOLDE
 7. **ReportGenerator** (openpyxl) — Excel с русскими лейблами, защита от
    formula-injection, sibling `debug_<trace_id>.json`
 
-Подробная спека: [`docs/superpowers/specs/2026-04-21-chem-supplier-search-design.md`](docs/superpowers/specs/2026-04-21-chem-supplier-search-design.md)
-Implementation plan: [`docs/superpowers/plans/2026-04-21-chem-supplier-search.md`](docs/superpowers/plans/2026-04-21-chem-supplier-search.md)
+Архитектура с точки зрения пользователя: [`HOW_IT_WORKS.md`](HOW_IT_WORKS.md)
+Архитектура с точки зрения разработчика: [`ARCHITECTURE.md`](ARCHITECTURE.md)
+Деплой за reverse-proxy: [`deploy/README.md`](deploy/README.md)
 
 ## Architecture Decisions
 

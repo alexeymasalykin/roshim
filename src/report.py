@@ -5,6 +5,7 @@ Formula-injection defense: every LLM-derived string is sent through _safe_cell.
 from __future__ import annotations
 
 from pathlib import Path
+from typing import IO
 
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill
@@ -46,40 +47,42 @@ def _auto_width(ws) -> None:
         ws.column_dimensions[col[0].column_letter].width = min(max_len + 2, 60)
 
 
+def _build_workbook(companies: list[Company]) -> Workbook:
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Поставщики"
+
+    ws.append(_HEADERS)
+    header_font = Font(bold=True, color="FFFFFF")
+    header_fill = PatternFill("solid", fgColor="2F5496")
+    for cell in ws[1]:
+        cell.font = header_font
+        cell.fill = header_fill
+    ws.freeze_panes = "A2"
+
+    for c in companies:
+        ws.append([
+            _safe_cell(c.name),
+            _TYPE_RU.get(c.type, "—"),             # enum value, safe
+            _safe_cell(c.website),
+            _safe_cell(c.inn or ""),
+            _safe_cell(", ".join(c.phones)),
+            _safe_cell(", ".join(c.emails)),
+            _safe_cell(c.city or ""),
+            _safe_cell(c.address or ""),
+            f"{c.confidence:.2f}",                 # numeric format, safe
+            _safe_cell(c.reasoning),
+            _safe_cell(", ".join(c.source_urls)),
+        ])
+    _auto_width(ws)
+    return wb
+
+
 class ReportGenerator:
     """Writes .xlsx + debug.json side by side."""
 
     def write(self, companies: list[Company], ctx: PipelineContext, path: Path) -> None:
-        wb = Workbook()
-        ws = wb.active
-        ws.title = "Поставщики"
-
-        # Header
-        ws.append(_HEADERS)
-        header_font = Font(bold=True, color="FFFFFF")
-        header_fill = PatternFill("solid", fgColor="2F5496")
-        for cell in ws[1]:
-            cell.font = header_font
-            cell.fill = header_fill
-        ws.freeze_panes = "A2"
-
-        # Rows — all LLM-derived strings go through _safe_cell
-        for c in companies:
-            ws.append([
-                _safe_cell(c.name),
-                _TYPE_RU.get(c.type, "—"),             # enum value, safe
-                _safe_cell(c.website),
-                _safe_cell(c.inn or ""),
-                _safe_cell(", ".join(c.phones)),
-                _safe_cell(", ".join(c.emails)),
-                _safe_cell(c.city or ""),
-                _safe_cell(c.address or ""),
-                f"{c.confidence:.2f}",                 # numeric format, safe
-                _safe_cell(c.reasoning),
-                _safe_cell(", ".join(c.source_urls)),
-            ])
-
-        _auto_width(ws)
+        wb = _build_workbook(companies)
         path.parent.mkdir(parents=True, exist_ok=True)
         wb.save(path)
 
@@ -89,3 +92,8 @@ class ReportGenerator:
             ctx.model_dump_json(indent=2),
             encoding="utf-8",
         )
+
+    def write_to(self, companies: list[Company], target: IO[bytes]) -> None:
+        """Write workbook to a file-like target (for HTTP download, tests, etc.).
+        Does NOT emit debug.json — caller decides where that goes."""
+        _build_workbook(companies).save(target)

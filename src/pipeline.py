@@ -5,6 +5,7 @@ import asyncio
 import logging
 import time
 import uuid
+from collections.abc import Awaitable, Callable
 
 from src import settings
 from src.agents.classifier import Classifier
@@ -19,6 +20,8 @@ from src.models import Company, CompanyExtraction, PipelineContext, StageStats
 
 logger = logging.getLogger(__name__)
 
+StageCallback = Callable[[StageStats], Awaitable[None]]
+
 
 class Pipeline:
     def __init__(self):
@@ -29,14 +32,28 @@ class Pipeline:
         self._scraper = PageScraper(cache, HttpxClient())
         self._classifier = Classifier(llm, cache)
 
-    async def run(self, raw: str) -> tuple[list[Company], PipelineContext]:
+    async def run(
+        self,
+        raw: str,
+        on_stage: StageCallback | None = None,
+    ) -> tuple[list[Company], PipelineContext]:
+        """Run full pipeline. If on_stage is provided, it's awaited after every
+        StageStats is appended to ctx.stages — used by the web layer for SSE."""
         ctx = PipelineContext(trace_id=uuid.uuid4().hex[:8], query_raw=raw)
         t0 = time.monotonic()
+
+        async def _notify() -> None:
+            if on_stage and ctx.stages:
+                await on_stage(ctx.stages[-1])
+
         try:
             parsed = await self._parser.parse(raw, ctx)
+            await _notify()
             search_results = await self._search.search(parsed, ctx)
+            await _notify()
             urls = [r.url for r in search_results]
             pages = await self._scraper.fetch(urls, ctx)
+            await _notify()
 
             # Classify — parallelized via asyncio.gather (semaphore inside Classifier)
             t_cls = time.monotonic()
@@ -51,6 +68,7 @@ class Pipeline:
                 stage="classifier", in_count=len(pages), out_count=len(extractions),
                 duration_ms=int((time.monotonic() - t_cls) * 1000),
             ))
+            await _notify()
 
             # Filter
             filtered: list[CompanyExtraction] = []
@@ -71,6 +89,7 @@ class Pipeline:
                 stage="merge", in_count=len(filtered), out_count=len(companies),
                 duration_ms=int((time.monotonic() - t_merge) * 1000),
             ))
+            await _notify()
 
             total_ms = int((time.monotonic() - t0) * 1000)
             total_cost = sum(s.cost_usd for s in ctx.stages)
